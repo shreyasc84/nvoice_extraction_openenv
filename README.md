@@ -1,3 +1,14 @@
+---
+title: Invoice Extraction OpenEnv
+emoji: 🧾
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+tags:
+  - openenv
+---
+
 # Invoice Data Extraction — OpenEnv
 
 An OpenEnv environment simulating real-world invoice data extraction. An AI agent receives raw invoice text (simulating OCR output) and must extract structured fields: vendor details, amounts, dates, line items, and payment terms.
