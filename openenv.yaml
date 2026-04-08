@@ -1,0 +1,103 @@
+name: invoice-extraction
+description: >
+  Invoice Data Extraction environment where an AI agent extracts structured
+  fields (vendor, amounts, dates, line items) from raw invoice text. Simulates
+  real-world accounts payable automation with invoices of varying complexity,
+  formats, languages, and OCR quality.
+version: "1.0.0"
+tags:
+  - openenv
+  - invoice
+  - extraction
+  - nlp
+  - real-world
+  - document-processing
+
+environment:
+  type: http
+  port: 7860
+  endpoints:
+    reset: /reset
+    step: /step
+    state: /state
+
+observation:
+  type: object
+  properties:
+    current_invoice:
+      type: object
+      description: "Invoice to process (id, raw_text)"
+    invoices_remaining:
+      type: integer
+    invoices_processed:
+      type: integer
+    current_score:
+      type: number
+    task_name:
+      type: string
+    done:
+      type: boolean
+    last_action_error:
+      type: string
+
+action:
+  type: object
+  properties:
+    vendor_name:
+      type: string
+      description: "Name of the vendor/issuer"
+    invoice_number:
+      type: string
+      description: "Invoice reference number"
+    date:
+      type: string
+      description: "Invoice date (YYYY-MM-DD)"
+    total_amount:
+      type: number
+      description: "Total amount due"
+    currency:
+      type: string
+      description: "3-letter currency code"
+    tax_amount:
+      type: number
+      description: "Tax/VAT amount"
+    subtotal:
+      type: number
+      description: "Subtotal before tax/discounts"
+    discount:
+      type: number
+      description: "Discount amount"
+    due_date:
+      type: string
+      description: "Payment due date (YYYY-MM-DD)"
+    payment_terms:
+      type: string
+      description: "Payment terms (e.g., Net 30)"
+    line_items:
+      type: array
+      description: "List of line items with description, quantity, unit_price, amount"
+
+reward:
+  type: number
+  minimum: 0.0
+  maximum: 1.0
+  description: "Weighted accuracy across extracted fields and line items"
+
+tasks:
+  - name: basic_extraction
+    difficulty: easy
+    description: "Extract vendor, invoice number, date, and total from 5 clean invoices"
+    grader: deterministic
+    max_steps: 5
+
+  - name: detailed_extraction
+    difficulty: medium
+    description: "Extract all core fields plus currency, tax, and line items from 8 invoices"
+    grader: deterministic
+    max_steps: 8
+
+  - name: full_extraction
+    difficulty: hard
+    description: "Extract every field from 12 complex international invoices with OCR noise"
+    grader: deterministic
+    max_steps: 12
