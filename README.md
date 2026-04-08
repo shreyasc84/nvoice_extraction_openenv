@@ -142,28 +142,6 @@ Using Qwen2.5-72B-Instruct:
 | `detailed_extraction` | ~0.60–0.80 | Indian GST + international, line items |
 | `full_extraction` | ~0.45–0.65 | OCR noise, credit notes, lakh notation |
 
-## Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `HF_TOKEN` | **Yes** | *(none)* | HuggingFace / API key |
-| `API_BASE_URL` | No | `https://router.huggingface.co/v1` | LLM endpoint |
-| `MODEL_NAME` | No | `Qwen/Qwen2.5-72B-Instruct` | Model identifier |
-| `LOCAL_IMAGE_NAME` | No | *(none)* | Docker image name (if using `from_docker_image()`) |
-| `ENV_URL` | No | `http://localhost:7860` | Environment server URL |
-
-## Pre-Submission Checklist
-
-- [x] `inference.py` follows the sample script structure strictly
-- [x] `API_BASE_URL`, `MODEL_NAME`, `HF_TOKEN` defined with correct defaults (only `API_BASE_URL` and `MODEL_NAME` have defaults)
-- [x] `LOCAL_IMAGE_NAME` included as optional
-- [x] All LLM calls use `from openai import OpenAI` client
-- [x] Stdout logs follow `[START]`/`[STEP]`/`[END]` format exactly
-- [x] Each task returns score in [0, 1]
-- [x] `openenv.yaml` with typed models, 3 tasks, graders
-- [x] `Dockerfile` builds and runs on port 7860
-- [x] README with environment description, action/observation spaces, setup instructions
-
 ## License
 
 MIT
