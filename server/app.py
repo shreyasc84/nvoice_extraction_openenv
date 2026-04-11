@@ -1,21 +1,24 @@
 """
 server/app.py — Entry point for OpenEnv multi-mode deployment.
 
-Exposes a `main()` function that launches the FastAPI app via uvicorn,
-as required by the OpenEnv deployment validator.
+- Dockerfile runs:   uvicorn server.app:app
+- pyproject scripts: server = "server.app:main"
 """
 
-import sys
 import os
 import importlib.util
 
-# Explicitly load the root-level server.py to avoid conflict with this package
+# Explicitly load root-level server.py by path to avoid
+# conflict between server.py and the server/ package directory
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_spec = importlib.util.spec_from_file_location("_root_server", os.path.join(_root, "server.py"))
+_spec = importlib.util.spec_from_file_location(
+    "_root_server", os.path.join(_root, "server.py")
+)
 _module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_module)
 
-app = _module.app  # FastAPI instance
+# Expose app at module level — uvicorn server.app:app resolves here
+app = _module.app
 
 __all__ = ["app", "main"]
 
