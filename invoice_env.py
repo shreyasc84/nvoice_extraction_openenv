@@ -1024,7 +1024,7 @@ def _score_line_items(predicted: List[Dict], truth: List[LineItem]) -> float:
 
     recall = total_score / len(truth)
     precision_penalty = max(0, len(predicted) - len(truth)) * 0.1
-    return max(0.0, min(1.0, recall - precision_penalty))
+    return round(max(0.001, min(0.999, recall - precision_penalty)), 4)
 
 
 def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardBreakdown:
@@ -1062,7 +1062,8 @@ def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardB
     else:
         raw = field_avg
 
-    breakdown.total = round(max(0.0, raw - breakdown.penalty), 4)
+    clamped = max(0.001, min(0.999, raw - breakdown.penalty))
+    breakdown.total = round(clamped, 4)
     return breakdown
 
 

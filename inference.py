@@ -239,9 +239,9 @@ def run_task(task_name: str, max_steps: int) -> float:
             if done:
                 break
 
-        # Score = average reward across steps, clamped to [0, 1]
-        score = sum(rewards) / len(rewards) if rewards else 0.0
-        score = min(max(score, 0.0), 1.0)
+        # Score = average reward across steps, clamped strictly within (0, 1)
+        score = sum(rewards) / len(rewards) if rewards else 0.001
+        score = min(max(score, 0.001), 0.999)
         success = score >= 0.3
 
     except Exception as exc:
