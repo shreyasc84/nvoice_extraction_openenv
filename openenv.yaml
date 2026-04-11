@@ -79,8 +79,8 @@ action:
 
 reward:
   type: number
-  minimum: 0.0
-  maximum: 1.0
+  minimum: 0.0001
+  maximum: 0.9999
   description: "Weighted accuracy across extracted fields and line items"
 
 tasks:
