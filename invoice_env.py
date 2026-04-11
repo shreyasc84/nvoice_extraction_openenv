@@ -57,7 +57,7 @@ class Observation(BaseModel):
     current_invoice: Optional[Dict[str, str]] = None
     invoices_remaining: int = 0
     invoices_processed: int = 0
-    current_score: float = 0.001
+    current_score: float = 0.0
     task_name: str = ""
     done: bool = False
     last_action_error: Optional[str] = None
@@ -919,10 +919,10 @@ TASK_CONFIGS = {
 
 # Grader
 
-
 def _clamp(v: float) -> float:
-    """Clamp score to strictly (0, 1) — never exactly 0.0 or 1.0."""
-    return round(min(0.999, max(0.001, v)), 4)
+    """Return v clamped strictly inside (0, 1) — never 0.0 or 1.0."""
+    return round(min(0.9999, max(0.0001, v)), 4)
+
 
 def _normalize_str(s: str) -> str:
     s = s.lower().strip()
@@ -1042,7 +1042,7 @@ def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardB
         "invoice_number": lambda: _fuzzy_str_match(action.invoice_number, gt.invoice_number),
         "date":           lambda: _match_date(action.date, gt.date),
         "total_amount":   lambda: _match_amount(action.total_amount, gt.total_amount),
-        "currency":       lambda: 1.0 if action.currency.upper().strip() == gt.currency.upper() else 0.0,
+        "currency":       lambda: _clamp(1.0) if action.currency.upper().strip() == gt.currency.upper() else _clamp(0.0),
         "tax_amount":     lambda: _match_amount(action.tax_amount, gt.tax_amount),
         "subtotal":       lambda: _match_amount(action.subtotal, gt.subtotal),
         "discount":       lambda: _match_amount(action.discount, gt.discount),
@@ -1140,7 +1140,7 @@ class InvoiceExtractionEnv:
             "task": self.task_name, "difficulty": self.task_config["difficulty"],
             "current_index": self._current_idx, "total_invoices": len(self._invoices),
             "rewards": list(self._rewards),
-            "cumulative_score": round(sum(self._rewards) / max(len(self._rewards), 1), 4) if self._rewards else 0.001,
+            "cumulative_score": round(sum(self._rewards) / max(len(self._rewards), 1), 4) if self._rewards else _clamp(0.0),
             "done": self._done,
         }
 
@@ -1149,11 +1149,11 @@ class InvoiceExtractionEnv:
 
     def _make_observation(self) -> Observation:
         if self._done or self._current_idx >= len(self._invoices):
-            avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.001
+            avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else _clamp(0.0)
             return Observation(current_invoice=None, invoices_remaining=0, invoices_processed=self._current_idx,
                                current_score=round(avg, 4), task_name=self.task_name, done=True, last_action_error=self._last_error)
         inv = self._invoices[self._current_idx]
-        avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.001
+        avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else _clamp(0.0)
         return Observation(current_invoice={"id": inv.id, "raw_text": inv.raw_text},
                            invoices_remaining=len(self._invoices) - self._current_idx,
                            invoices_processed=self._current_idx, current_score=round(avg, 4),
