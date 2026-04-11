@@ -57,7 +57,7 @@ class Observation(BaseModel):
     current_invoice: Optional[Dict[str, str]] = None
     invoices_remaining: int = 0
     invoices_processed: int = 0
-    current_score: float = 0.0
+    current_score: float = 0.001
     task_name: str = ""
     done: bool = False
     last_action_error: Optional[str] = None
@@ -919,6 +919,11 @@ TASK_CONFIGS = {
 
 # Grader
 
+
+def _clamp(v: float) -> float:
+    """Clamp score to strictly (0, 1) — never exactly 0.0 or 1.0."""
+    return round(min(0.999, max(0.001, v)), 4)
+
 def _normalize_str(s: str) -> str:
     s = s.lower().strip()
     s = re.sub(r'[^\w\s]', '', s)
@@ -930,24 +935,24 @@ def _fuzzy_str_match(predicted: str, truth: str) -> float:
     p = _normalize_str(predicted)
     t = _normalize_str(truth)
     if not p or not t:
-        return 0.0
+        return _clamp(0.0)
     if p == t:
-        return 1.0
+        return _clamp(1.0)
     if p in t or t in p:
-        return 0.7
+        return _clamp(0.7)
     p_tokens = set(p.split())
     t_tokens = set(t.split())
     if not t_tokens:
-        return 0.0
+        return _clamp(0.0)
     overlap = len(p_tokens & t_tokens) / len(t_tokens)
     if overlap >= 0.6:
-        return 0.5
-    return 0.0
+        return _clamp(0.5)
+    return _clamp(0.0)
 
 
 def _match_date(predicted: str, truth: str) -> float:
     if not predicted or not truth:
-        return 0.0
+        return _clamp(0.0)
 
     def _parse_date(s: str) -> Optional[str]:
         s = s.strip().replace("/", "-").replace(".", "-")
@@ -965,35 +970,35 @@ def _match_date(predicted: str, truth: str) -> float:
     p = _parse_date(predicted)
     t = _parse_date(truth)
     if p and t and p == t:
-        return 1.0
+        return _clamp(1.0)
     if _normalize_str(predicted) == _normalize_str(truth):
-        return 0.8
-    return 0.0
+        return _clamp(0.8)
+    return _clamp(0.0)
 
 
 def _match_amount(predicted: Optional[float], truth: float) -> float:
     if predicted is None:
-        return 0.0
+        return _clamp(0.0)
     try:
         p = float(predicted)
     except (TypeError, ValueError):
-        return 0.0
+        return _clamp(0.0)
     if truth == 0.0:
-        return 1.0 if p == 0.0 else 0.0
+        return _clamp(1.0) if p == 0.0 else _clamp(0.0)
     if abs(p - truth) < 0.01:
-        return 1.0
+        return _clamp(1.0)
     if abs(p - truth) / abs(truth) < 0.01:
-        return 0.8
+        return _clamp(0.8)
     if abs(p - truth) / abs(truth) < 0.05:
-        return 0.4
-    return 0.0
+        return _clamp(0.4)
+    return _clamp(0.0)
 
 
 def _score_line_items(predicted: List[Dict], truth: List[LineItem]) -> float:
     if not truth:
-        return 1.0 if not predicted else 0.5
+        return _clamp(1.0) if not predicted else _clamp(0.5)
     if not predicted:
-        return 0.0
+        return _clamp(0.0)
 
     truth_matched = [False] * len(truth)
     total_score = 0.0
@@ -1024,7 +1029,7 @@ def _score_line_items(predicted: List[Dict], truth: List[LineItem]) -> float:
 
     recall = total_score / len(truth)
     precision_penalty = max(0, len(predicted) - len(truth)) * 0.1
-    return round(max(0.001, min(0.999, recall - precision_penalty)), 4)
+    return _clamp(recall - precision_penalty)
 
 
 def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardBreakdown:
@@ -1041,7 +1046,7 @@ def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardB
         "tax_amount":     lambda: _match_amount(action.tax_amount, gt.tax_amount),
         "subtotal":       lambda: _match_amount(action.subtotal, gt.subtotal),
         "discount":       lambda: _match_amount(action.discount, gt.discount),
-        "due_date":       lambda: _match_date(action.due_date, gt.due_date) if gt.due_date else (1.0 if not action.due_date else 0.5),
+        "due_date":       lambda: _match_date(action.due_date, gt.due_date) if gt.due_date else (_clamp(1.0) if not action.due_date else _clamp(0.5)),
         "payment_terms":  lambda: _fuzzy_str_match(action.payment_terms, gt.payment_terms),
     }
 
@@ -1062,8 +1067,7 @@ def grade_action(action: Action, invoice: Invoice, task_config: dict) -> RewardB
     else:
         raw = field_avg
 
-    clamped = max(0.001, min(0.999, raw - breakdown.penalty))
-    breakdown.total = round(clamped, 4)
+    breakdown.total = _clamp(raw - breakdown.penalty)
     return breakdown
 
 
@@ -1098,7 +1102,7 @@ class InvoiceExtractionEnv:
         obs = self._make_observation()
         return {
             "observation": obs.model_dump(),
-            "reward": 0.0,
+            "reward": _clamp(0.0),
             "done": False,
             "info": {
                 "task": self.task_name,
@@ -1112,14 +1116,14 @@ class InvoiceExtractionEnv:
     def step(self, action_data: dict) -> dict:
         if self._done:
             obs = self._make_observation()
-            return {"observation": obs.model_dump(), "reward": 0.0, "done": True, "info": {"error": "Episode already done."}}
+            return {"observation": obs.model_dump(), "reward": _clamp(0.0), "done": True, "info": {"error": "Episode already done."}}
         try:
             action = Action(**action_data)
         except Exception as e:
             self._last_error = f"Invalid action: {e}"
-            self._rewards.append(0.0)
+            self._rewards.append(_clamp(0.0))
             obs = self._make_observation()
-            return {"observation": obs.model_dump(), "reward": -0.05, "done": False, "info": {"error": self._last_error}}
+            return {"observation": obs.model_dump(), "reward": _clamp(0.001), "done": False, "info": {"error": self._last_error}}
         invoice = self._invoices[self._current_idx]
         reward_obj = grade_action(action, invoice, self.task_config)
         step_reward = round(reward_obj.total, 4)
@@ -1136,7 +1140,7 @@ class InvoiceExtractionEnv:
             "task": self.task_name, "difficulty": self.task_config["difficulty"],
             "current_index": self._current_idx, "total_invoices": len(self._invoices),
             "rewards": list(self._rewards),
-            "cumulative_score": round(sum(self._rewards) / max(len(self._rewards), 1), 4) if self._rewards else 0.0,
+            "cumulative_score": round(sum(self._rewards) / max(len(self._rewards), 1), 4) if self._rewards else 0.001,
             "done": self._done,
         }
 
@@ -1145,11 +1149,11 @@ class InvoiceExtractionEnv:
 
     def _make_observation(self) -> Observation:
         if self._done or self._current_idx >= len(self._invoices):
-            avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.0
+            avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.001
             return Observation(current_invoice=None, invoices_remaining=0, invoices_processed=self._current_idx,
                                current_score=round(avg, 4), task_name=self.task_name, done=True, last_action_error=self._last_error)
         inv = self._invoices[self._current_idx]
-        avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.0
+        avg = sum(self._rewards) / max(len(self._rewards), 1) if self._rewards else 0.001
         return Observation(current_invoice={"id": inv.id, "raw_text": inv.raw_text},
                            invoices_remaining=len(self._invoices) - self._current_idx,
                            invoices_processed=self._current_idx, current_score=round(avg, 4),

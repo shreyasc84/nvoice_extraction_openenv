@@ -153,7 +153,7 @@ def run_task(task_name: str, max_steps: int) -> float:
     client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
     rewards: List[float] = []
     steps_taken = 0
-    score = 0.0
+    score = 0.001
     success = False
 
     log_start(task=task_name, env=BENCHMARK, model=MODEL_NAME)
@@ -239,7 +239,7 @@ def run_task(task_name: str, max_steps: int) -> float:
             if done:
                 break
 
-        # Score = average reward across steps, clamped strictly within (0, 1)
+        # Score = average reward across steps, clamped to [0, 1]
         score = sum(rewards) / len(rewards) if rewards else 0.001
         score = min(max(score, 0.001), 0.999)
         success = score >= 0.3
