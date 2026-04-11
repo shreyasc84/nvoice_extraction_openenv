@@ -1,11 +1,11 @@
 [build-system]
 requires = ["setuptools>=61.0", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
-name = "openenv-submission"
-version = "0.1.0"
-description = "OpenEnv Hackathon Submission"
+name = "invoice-extraction-openenv"
+version = "1.0.0"
+description = "Invoice Data Extraction OpenEnv environment — extracts structured fields from raw invoice text"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.104.0",
@@ -13,7 +13,19 @@ dependencies = [
     "pydantic>=2.0.0",
     "openai>=1.0.0",
     "requests>=2.31.0",
+    "openenv-core>=0.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["*"]
+exclude = ["tests*", "__pycache__*"]
+
+[project.scripts]
+server = "server.app:app"
+infer = "inference:main"
