@@ -21,7 +21,7 @@ Accounts payable teams across India and globally process thousands of invoices m
 
 **15 invoices total — 9 Indian (60%), 6 international (40%)**
 
-**Indian invoices** (primary):
+**Indian invoices:**
 - Electronics supplier (Bengaluru) — clean GST with CGST+SGST
 - Trading company (Delhi) — school supplies with 18% GST
 - Facility services (Mumbai) — IGST inter-state supply
@@ -32,7 +32,7 @@ Accounts payable teams across India and globally process thousands of invoices m
 - BHEL (Delhi) — OCR-degraded scan, crore-level amounts, milestone payments
 - TCS (Mumbai) — consolidated invoice + credit note, SAC codes, complex adjustments
 
-**International invoices**:
+**International invoices:**
 - USA — office supplies (USD)
 - Germany — industrial parts, bilingual (EUR)
 - UK — logistics with VAT (GBP)
@@ -76,21 +76,21 @@ Each step, the agent submits a JSON object with extracted fields:
 
 ## Tasks
 
-| Task | Difficulty | Invoices | Graded Fields | Invoice Types |
-|------|-----------|----------|---------------|---------------|
-| `basic_extraction` | Easy | 5 | vendor, invoice #, date, total | Clean Indian + US invoices |
-| `detailed_extraction` | Medium | 8 | + currency, tax, subtotal, line items | Indian GST + international |
-| `full_extraction` | Hard | 12 | + discount, due date, payment terms, line items | All including OCR noise, credit notes |
+| Task | Difficulty | Invoices | Graded Fields |
+|------|-----------|----------|---------------|
+| `basic_extraction` | Easy | 5 | vendor, invoice #, date, total |
+| `detailed_extraction` | Medium | 8 | + currency, tax, subtotal, line items |
+| `full_extraction` | Hard | 12 | + discount, due date, payment terms, line items |
 
 ## Reward Function
 
-Each step returns a reward in [0.0, 1.0]:
+Each step returns a reward strictly within (0, 1).
 
 **Field scoring** (60% weight when line items graded, 100% otherwise):
-- String fields: 1.0 exact, 0.7 containment, 0.5 token overlap ≥60%
-- Date fields: 1.0 correct date (any input format), 0.0 otherwise
-- Amounts: 1.0 exact (±₹0.01), 0.8 within 1%, 0.4 within 5%
-- Currency: 1.0 exact match
+- String fields: exact match, containment, or token overlap
+- Date fields: exact date match in any input format
+- Amounts: exact (±0.01), within 1%, or within 5%
+- Currency: exact 3-letter code match
 
 **Line items** (40% weight when graded): best-match pairing on description + amount.
 
@@ -98,18 +98,18 @@ Each step returns a reward in [0.0, 1.0]:
 
 ## Setup & Usage
 
-### Docker (recommended)
-
-```bash
-docker build -t invoice-env .
-docker run -p 7860:7860 invoice-env
-```
-
 ### Local
 
 ```bash
 pip install -r requirements.txt
 python server.py
+```
+
+### Docker
+
+```bash
+docker build -t invoice-env .
+docker run -p 7860:7860 invoice-env
 ```
 
 ### Running Inference
@@ -136,11 +136,11 @@ python inference.py
 
 Using Qwen2.5-72B-Instruct:
 
-| Task | Expected Score | Notes |
-|------|---------------|-------|
-| `basic_extraction` | ~0.80–0.95 | Clean invoices, 4 simple fields |
-| `detailed_extraction` | ~0.60–0.80 | Indian GST + international, line items |
-| `full_extraction` | ~0.45–0.65 | OCR noise, credit notes, lakh notation |
+| Task | Expected Score |
+|------|---------------|
+| `basic_extraction` | ~0.80–0.95 |
+| `detailed_extraction` | ~0.60–0.80 |
+| `full_extraction` | ~0.45–0.65 |
 
 ## License
 
